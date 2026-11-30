@@ -1,5 +1,7 @@
 package com.example.mylibrary;
 
+import static java.lang.Integer.parseInt;
+
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -16,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
@@ -25,8 +28,9 @@ import java.util.Map;
 public class MainActivity extends AppCompatActivity {
 
     FirebaseFirestore db;
-    EditText etBook, etAuthor, etPages;
+    EditText etBook, etAuthor, etPages, etRead;
     TextView tvStatus;
+    String loadedTitle = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
         etBook = findViewById(R.id.etBook);
         etAuthor = findViewById(R.id.etAuthor);
         etPages = findViewById(R.id.etPages);
+        etRead = findViewById(R.id.etRead);
         Button btnSave = findViewById(R.id.btnSave);
         tvStatus = findViewById(R.id.tvStatus);
 
@@ -53,7 +58,8 @@ public class MainActivity extends AppCompatActivity {
                 String pagesText = etPages.getText().toString();
                 String bookText = etBook.getText().toString();
                 String authorText = etAuthor.getText().toString();
-//                Integer pages = Integer.parseInt(pagesText);
+                String readText = etRead.getText().toString();
+
 
                 if(bookText.isEmpty()) {
                     etBook.setError("חובה למלא שם הספר");
@@ -72,13 +78,28 @@ public class MainActivity extends AppCompatActivity {
                     etPages.requestFocus();
                     good = false;
                 }
+
+                if (readText.isEmpty()) {
+                    etRead.setError("חובה למלא מספר עמודים שנקראו");
+                    etRead.requestFocus();
+                    good = false;
+                }
+                int readInt = parseInt(readText);
+                int pagesInt = parseInt(pagesText);
+                if (readInt < 0 || readInt > pagesInt) {
+                    etRead.setError("חובה למלא מספר עמודים בתחום מתאים");
+                    etRead.requestFocus();
+                    good = false;
+                }
+
                 if(!good)
                     return;
 
                 Map<String, Object> book = new HashMap<>();
                 book.put("title",bookText);
                 book.put("author", authorText);
-                book.put("pages", pagesText);
+                book.put("pages", Long.parseLong(pagesText));
+                book.put("pagesRead", Long.parseLong(readText));
 
                 tvStatus.setText("שומר...");
 
@@ -88,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
                             public void onSuccess(Void unused) {
                                 tvStatus.setText("נשמר בענן");
                                 Toast.makeText(MainActivity.this, "הספר נשמר", Toast.LENGTH_SHORT).show();
+
                             }
                         })
                         .addOnFailureListener(new OnFailureListener() {
@@ -96,6 +118,54 @@ public class MainActivity extends AppCompatActivity {
                                 tvStatus.setText("השמירה נכשלה: " + e.getMessage());
                             }
                         });
+            }
+        });
+
+        Button btnLoad = findViewById(R.id.btnLoad);
+        btnLoad.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+
+                tvStatus.setText("טוען...");
+
+                db.collection("books").document("current").get()
+                        .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
+                            @Override
+                            public void onSuccess(DocumentSnapshot doc) {
+                                if (!doc.exists()) {
+                                    tvStatus.setText("עוד אין ספר שמור");
+                                    return;
+                                }
+
+                                etBook.setText(doc.getString("title"));
+                                etAuthor.setText(doc.getString("author"));
+                                Long pages = doc.getLong("pages");
+                                if (pages != null) {
+                                    etPages.setText(String.valueOf(pages));
+                                } else {
+                                    etPages.setText("");
+                                }
+                                Long read = doc.getLong("pagesRead");
+                                if(read != null){
+                                    etRead.setText(String.valueOf(read));
+                                }
+                                else{
+                                    etRead.setText("");
+                                }
+
+                                double percent = (read*1.0 / pages) * 100;
+                                String percentST = String.format("%.2f", percent);
+                                String st = "קראת "+ String.valueOf(read) +" עמודים מתוך " + String.valueOf(pages) +"  "+ percentST + "%";
+                                tvStatus.setText(st);
+                            }
+                        })
+                        .addOnFailureListener(new OnFailureListener() {
+                            @Override
+                            public void onFailure(@NonNull Exception e) {
+                                tvStatus.setText("הטעינה נכשלה: " + e.getMessage());
+                            }
+                        });
+
             }
         });
 
