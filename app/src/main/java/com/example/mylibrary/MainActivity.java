@@ -126,48 +126,54 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
 
-                tvStatus.setText("טוען...");
-
-                db.collection("books").document("current").get()
-                        .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
-                            @Override
-                            public void onSuccess(DocumentSnapshot doc) {
-                                if (!doc.exists()) {
-                                    tvStatus.setText("עוד אין ספר שמור");
-                                    return;
-                                }
-
-                                etBook.setText(doc.getString("title"));
-                                etAuthor.setText(doc.getString("author"));
-                                Long pages = doc.getLong("pages");
-                                if (pages != null) {
-                                    etPages.setText(String.valueOf(pages));
-                                } else {
-                                    etPages.setText("");
-                                }
-                                Long read = doc.getLong("pagesRead");
-                                if(read != null){
-                                    etRead.setText(String.valueOf(read));
-                                }
-                                else{
-                                    etRead.setText("");
-                                }
-
-                                double percent = (read*1.0 / pages) * 100;
-                                String percentST = String.format("%.2f", percent);
-                                String st = "קראת "+ String.valueOf(read) +" עמודים מתוך " + String.valueOf(pages) +"  "+ percentST + "%";
-                                tvStatus.setText(st);
-                            }
-                        })
-                        .addOnFailureListener(new OnFailureListener() {
-                            @Override
-                            public void onFailure(@NonNull Exception e) {
-                                tvStatus.setText("הטעינה נכשלה: " + e.getMessage());
-                            }
-                        });
-
+                loadBook();
             }
         });
+
+        loadBook();
+    }
+
+    void loadBook()
+    {
+        tvStatus.setText("טוען...");
+
+        db.collection("books").document("current").get()
+                .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
+                    @Override
+                    public void onSuccess(DocumentSnapshot doc) {
+                        if (!doc.exists()) {
+                            tvStatus.setText("עוד אין ספר שמור");
+                            return;
+                        }
+
+                        etBook.setText(doc.getString("title"));
+                        etAuthor.setText(doc.getString("author"));
+                        Long pages = doc.getLong("pages");
+                        if (pages != null) {
+                            etPages.setText(String.valueOf(pages));
+                        } else {
+                            etPages.setText("");
+                        }
+                        Long read = doc.getLong("pagesRead");
+                        if(read != null){
+                            etRead.setText(String.valueOf(read));
+                        }
+                        else{
+                            etRead.setText("");
+                        }
+
+                        double percent = (read*1.0 / pages) * 100;
+                        String percentST = String.format("%.2f", percent);
+                        String st = "קראת "+ String.valueOf(read) +" עמודים מתוך " + String.valueOf(pages) +"  "+ percentST + "%";
+                        tvStatus.setText(st);
+                    }
+                })
+                .addOnFailureListener(new OnFailureListener() {
+                    @Override
+                    public void onFailure(@NonNull Exception e) {
+                        tvStatus.setText("הטעינה נכשלה: " + e.getMessage());
+                    }
+                });
 
     }
 }
